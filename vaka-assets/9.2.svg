@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="380" viewBox="0 0 640 380">
+  <rect width="640" height="380" fill="#1a1a1a" rx="12"/>
+  <text x="320" y="170" font-family="system-ui, sans-serif" font-size="24" fill="#e8b4b8" text-anchor="middle">发现数据 · 知识前沿</text>
+  <text x="320" y="210" font-family="system-ui, sans-serif" font-size="14" fill="#9a9590" text-anchor="middle">请替换为真实素材：vaka-assets/9.2.gif</text>
+  <rect x="140" y="250" width="120" height="36" rx="18" fill="rgba(212,165,116,0.2)" stroke="#d4a574" stroke-width="1"/>
+  <text x="200" y="274" font-family="system-ui, sans-serif" font-size="12" fill="#d4a574" text-anchor="middle">arXiv</text>
+  <rect x="280" y="250" width="120" height="36" rx="18" fill="rgba(212,165,116,0.2)" stroke="#d4a574" stroke-width="1"/>
+  <text x="340" y="274" font-family="system-ui, sans-serif" font-size="12" fill="#d4a574" text-anchor="middle">PubMed</text>
+  <rect x="420" y="250" width="120" height="36" rx="18" fill="rgba(212,165,116,0.2)" stroke="#d4a574" stroke-width="1"/>
+  <text x="480" y="274" font-family="system-ui, sans-serif" font-size="12" fill="#d4a574" text-anchor="middle">行业数据</text>
+</svg>

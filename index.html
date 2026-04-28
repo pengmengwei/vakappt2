@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>vaka 知识助手 — 懂你业务的办公助手</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+/* ===========================================
+   THEME: Pastel Geometry
+   Friendly, organized, modern, approachable
+   =========================================== */
+:root {
+  --bg-primary: #0f0f0f;
+  --bg-gradient: linear-gradient(160deg, #0f0f0f 0%, #1a1a1a 50%, #0f0f0f 100%);
+  --card-bg: rgba(255,255,255,0.04);
+  --card-shadow: 0 12px 40px rgba(0,0,0,0.5);
+  --text-dark: #e8e4df;
+  --text-secondary: #9a9590;
+  --accent-sage: #d4a574;
+  --accent-violet: #e8b4b8;
+  --accent-coral: #c9b896;
+  --pill-pink: #e8b4b8;
+  --pill-mint: #d4a574;
+  --pill-sage: #c9b896;
+  --pill-lavender: #d4a574;
+  --pill-violet: #e8b4b8;
+
+  --font-display: "Cormorant", serif;
+  --font-body: "IBM Plex Sans", sans-serif;
+  --title-size: clamp(1.8rem, 5vw, 4rem);
+  --h2-size: clamp(1.3rem, 3.5vw, 2.4rem);
+  --h3-size: clamp(1rem, 2.5vw, 1.6rem);
+  --body-size: clamp(0.8rem, 1.4vw, 1.05rem);
+  --small-size: clamp(0.65rem, 1vw, 0.85rem);
+
+  --slide-padding: clamp(1.2rem, 4vw, 3.5rem);
+  --content-gap: clamp(0.8rem, 2vw, 1.8rem);
+  --element-gap: clamp(0.4rem, 1vw, 0.9rem);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-normal: 0.6s;
+}
+
+/* ===========================================
+   VIEWPORT BASE (from viewport-base.css)
+   =========================================== */
+html, body { height: 100%; overflow-x: hidden; }
+html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+
+.slide {
+  width: 100vw; height: 100vh; height: 100dvh;
+  overflow: hidden; scroll-snap-align: start;
+  display: flex; flex-direction: column; position: relative;
+  font-family: var(--font-body);
+}
+
+.slide-content {
+  flex: 1; display: flex; flex-direction: column;
+  justify-content: center; max-height: 100%; overflow: hidden;
+  padding: var(--slide-padding);
+}
+
+.card, .container, .content-box {
+  max-width: min(90vw, 1000px);
+  max-height: min(80vh, 700px);
+}
+
+.feature-list, .bullet-list { gap: clamp(0.4rem, 1vh, 1rem); }
+.feature-list li, .bullet-list li {
+  font-size: var(--body-size); line-height: 1.4;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: clamp(0.5rem, 1.5vw, 1rem);
+}
+
+img, .image-container {
+  max-width: 100%; max-height: min(50vh, 400px);
+  object-fit: contain;
+}
+
+@media (max-height: 700px) {
+  :root {
+    --slide-padding: clamp(0.75rem, 3vw, 2rem);
+    --content-gap: clamp(0.4rem, 1.5vw, 1rem);
+    --title-size: clamp(1.25rem, 4.5vw, 2.5rem);
+    --h2-size: clamp(1rem, 3vw, 1.75rem);
+  }
+}
+@media (max-height: 600px) {
+  :root {
+    --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem);
+    --content-gap: clamp(0.3rem, 1vw, 0.75rem);
+    --title-size: clamp(1.1rem, 4vw, 2rem);
+    --body-size: clamp(0.7rem, 1.2vw, 0.95rem);
+  }
+  .nav-dots, .keyboard-hint, .decorative { display: none; }
+}
+@media (max-height: 500px) {
+  :root {
+    --slide-padding: clamp(0.4rem, 2vw, 1rem);
+    --title-size: clamp(1rem, 3.5vw, 1.5rem);
+    --h2-size: clamp(0.9rem, 2.5vw, 1.25rem);
+    --body-size: clamp(0.65rem, 1vw, 0.85rem);
+  }
+}
+@media (max-width: 600px) {
+  :root { --title-size: clamp(1.25rem, 7vw, 2.5rem); }
+  .grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.2s !important;
+  }
+  html { scroll-behavior: auto; }
+}
+
+/* ===========================================
+   BASE RESET
+   =========================================== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ===========================================
+   ANIMATIONS
+   =========================================== */
+.reveal {
+  opacity: 0; transform: translateY(30px);
+  transition: opacity var(--duration-normal) var(--ease-out-expo),
+              transform var(--duration-normal) var(--ease-out-expo);
+}
+.slide.visible .reveal {
+  opacity: 1; transform: translateY(0);
+}
+.reveal:nth-child(1) { transition-delay: 0.1s; }
+.reveal:nth-child(2) { transition-delay: 0.2s; }
+.reveal:nth-child(3) { transition-delay: 0.3s; }
+.reveal:nth-child(4) { transition-delay: 0.4s; }
+.reveal:nth-child(5) { transition-delay: 0.5s; }
+.reveal:nth-child(6) { transition-delay: 0.6s; }
+.reveal:nth-child(7) { transition-delay: 0.7s; }
+.reveal:nth-child(8) { transition-delay: 0.8s; }
+
+/* ===========================================
+   PROGRESS BAR & NAV DOTS
+   =========================================== */
+.progress-bar {
+  position: fixed; top: 0; left: 0; height: 3px;
+  background: linear-gradient(90deg, #d4a574, #e8b4b8);
+  width: 0%; z-index: 1000;
+  transition: width 0.3s ease;
+}
+.nav-dots {
+  position: fixed; right: clamp(0.8rem, 2vw, 1.5rem);
+  top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 8px; z-index: 1000;
+}
+.nav-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: rgba(255,255,255,0.15); cursor: pointer;
+  transition: all 0.3s ease;
+}
+.nav-dot.active {
+  background: var(--accent-violet); transform: scale(1.4);
+}
+
+/* ===========================================
+   VERTICAL PILLS (Pastel Geometry signature)
+   =========================================== */
+.pills-bar {
+  position: fixed; right: 0; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: flex-end;
+  gap: 4px; z-index: 999; pointer-events: none;
+}
+.pill {
+  width: clamp(4px, 0.6vw, 8px);
+  border-radius: 4px 0 0 4px;
+  opacity: 0.6;
+}
+.pill:nth-child(1) { height: clamp(20px, 4vh, 40px); background: var(--pill-pink); }
+.pill:nth-child(2) { height: clamp(30px, 6vh, 60px); background: var(--pill-mint); }
+.pill:nth-child(3) { height: clamp(40px, 8vh, 80px); background: var(--pill-sage); }
+.pill:nth-child(4) { height: clamp(30px, 6vh, 60px); background: var(--pill-lavender); }
+.pill:nth-child(5) { height: clamp(20px, 4vh, 40px); background: var(--pill-violet); }
+
+/* ===========================================
+   SLIDE STYLES
+   =========================================== */
+body {
+  background: var(--bg-gradient);
+  color: var(--text-dark);
+  font-family: var(--font-body);
+}
+
+/* Title Slide */
+.title-slide {
+  justify-content: center; align-items: center;
+  text-align: center;
+}
+.title-slide .slide-content {
+  align-items: center; gap: var(--content-gap);
+}
+.title-slide h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 8vw, 6rem);
+  font-weight: 600; letter-spacing: -0.01em;
+  color: var(--text-dark); line-height: 1.15;
+}
+.title-slide .tagline {
+  font-size: clamp(1rem, 2.5vw, 1.6rem);
+  color: var(--text-secondary); font-weight: 500;
+}
+.title-slide .badge {
+  display: inline-block; padding: 6px 18px;
+  background: var(--card-bg); border-radius: 100px;
+  font-size: var(--small-size); font-weight: 700;
+  color: var(--accent-violet); box-shadow: var(--card-shadow);
+}
+
+/* Section Title Slide */
+.section-title {
+  justify-content: center; align-items: center;
+  text-align: center;
+}
+.section-title h2 {
+  font-family: var(--font-display);
+  font-size: var(--title-size); font-weight: 600;
+  color: var(--text-dark); line-height: 1.2;
+}
+.section-title .section-num {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 10vw, 8rem);
+  font-weight: 600; color: rgba(212,165,116,0.12);
+  line-height: 1; margin-bottom: var(--element-gap);
+}
+
+/* Content Card Slide */
+.content-card .slide-content {
+  align-items: center;
+}
+.card-container {
+  background: var(--card-bg);
+  border-radius: clamp(16px, 2vw, 28px);
+  padding: clamp(1.5rem, 3vw, 3rem);
+  box-shadow: var(--card-shadow);
+  width: 100%; max-width: min(90vw, 900px);
+  display: flex; flex-direction: column;
+  gap: var(--content-gap); overflow: hidden;
+  border: 1px solid rgba(212,165,116,0.15);
+  backdrop-filter: blur(10px);
+}
+.card-container h2 {
+  font-size: var(--h2-size); font-weight: 700;
+  color: var(--text-dark); line-height: 1.3;
+}
+.card-container h3 {
+  font-size: var(--h3-size); font-weight: 700;
+  color: var(--accent-sage); line-height: 1.3;
+}
+.card-container p, .card-container li {
+  font-size: var(--body-size); color: var(--text-secondary);
+  line-height: 1.6;
+}
+.card-container ul {
+  list-style: none; padding: 0;
+  display: flex; flex-direction: column;
+  gap: clamp(0.3rem, 0.8vh, 0.6rem);
+}
+.card-container li::before {
+  content: "•"; color: var(--accent-violet);
+  font-weight: 700; margin-right: 0.5em;
+}
+.highlight-box {
+  background: linear-gradient(135deg, rgba(212,165,116,0.12) 0%, rgba(232,180,184,0.08) 100%);
+  border-left: 3px solid var(--accent-sage);
+  padding: clamp(0.6rem, 1.5vw, 1rem);
+  border-radius: 0 8px 8px 0;
+  font-size: var(--body-size);
+  color: var(--text-secondary);
+}
+
+/* Grid Cards Slide */
+.grid-cards .slide-content {
+  align-items: center; gap: var(--content-gap);
+}
+.grid-cards h2 {
+  font-size: var(--h2-size); font-weight: 700;
+  text-align: center; color: var(--text-dark);
+}
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: clamp(0.6rem, 1.5vw, 1.2rem);
+  width: 100%; max-width: min(90vw, 1000px);
+}
+.mini-card {
+  background: var(--card-bg);
+  border-radius: clamp(12px, 1.5vw, 20px);
+  padding: clamp(1rem, 2vw, 1.8rem);
+  box-shadow: var(--card-shadow);
+  display: flex; flex-direction: column;
+  gap: var(--element-gap);
+  border: 1px solid rgba(212,165,116,0.15);
+  backdrop-filter: blur(10px);
+}
+.mini-card .icon {
+  width: clamp(32px, 4vw, 48px); height: clamp(32px, 4vw, 48px);
+  border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  font-size: clamp(1rem, 1.5vw, 1.4rem); font-weight: 700;
+  color: #fff;
+}
+.mini-card h3 { font-size: var(--h3-size); font-weight: 700; color: var(--text-dark); }
+.mini-card p { font-size: var(--small-size); color: var(--text-secondary); line-height: 1.5; }
+
+/* Comparison Slide */
+.comparison .slide-content {
+  align-items: center; gap: var(--content-gap);
+}
+.comparison h2 {
+  font-size: var(--h2-size); font-weight: 700;
+  text-align: center; color: var(--text-dark);
+}
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(0.6rem, 1.5vw, 1rem);
+  width: 100%; max-width: min(90vw, 1000px);
+}
+.compare-item {
+  background: var(--card-bg);
+  border-radius: clamp(12px, 1.5vw, 20px);
+  padding: clamp(1rem, 2vw, 1.5rem);
+  box-shadow: var(--card-shadow);
+  text-align: center;
+  display: flex; flex-direction: column;
+  gap: var(--element-gap);
+  border: 1px solid rgba(212,165,116,0.15);
+  backdrop-filter: blur(10px);
+}
+.compare-item .xmark {
+  color: var(--accent-coral); font-size: clamp(1.2rem, 2vw, 1.8rem);
+  font-weight: 800;
+}
+.compare-item h3 { font-size: clamp(0.85rem, 1.6vw, 1.1rem); font-weight: 700; color: var(--text-dark); }
+.compare-item p { font-size: var(--small-size); color: var(--text-secondary); line-height: 1.5; }
+@media (max-width: 700px) {
+  .compare-grid { grid-template-columns: 1fr; }
+}
+
+/* Level Slide */
+.levels .slide-content {
+  align-items: center; gap: var(--content-gap);
+}
+.levels h2 {
+  font-size: var(--h2-size); font-weight: 700;
+  text-align: center; color: var(--text-dark);
+}
+.levels-row {
+  display: flex; gap: clamp(0.5rem, 1.5vw, 1rem);
+  width: 100%; max-width: min(90vw, 1000px);
+  justify-content: center;
+}
+.level-card {
+  flex: 1; background: var(--card-bg);
+  border-radius: clamp(12px, 1.5vw, 20px);
+  padding: clamp(1rem, 2vw, 1.8rem);
+  box-shadow: var(--card-shadow);
+  text-align: center;
+  display: flex; flex-direction: column;
+  gap: var(--element-gap);
+  max-width: 320px;
+  border: 1px solid rgba(212,165,116,0.15);
+  backdrop-filter: blur(10px);
+}
+.level-card .lvl-num {
+  font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 800;
+  color: var(--accent-violet);
+}
+.level-card h3 { font-size: var(--h3-size); font-weight: 700; color: var(--text-dark); }
+.level-card p { font-size: var(--small-size); color: var(--text-secondary); line-height: 1.5; }
+.level-card .lvl-val {
+  font-size: var(--small-size); font-weight: 700;
+  color: var(--accent-sage); margin-top: auto;
+}
+@media (max-width: 700px) {
+  .levels-row { flex-direction: column; align-items: center; }
+}
+
+/* Feature Slide (2-col) */
+.feature-2col .slide-content {
+  flex-direction: row; align-items: center;
+  gap: var(--content-gap); max-width: min(95vw, 1100px); margin: 0 auto;
+}
+.feature-2col .text-col {
+  flex: 1; display: flex; flex-direction: column;
+  gap: var(--element-gap);
+}
+.feature-2col .visual-col {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+}
+.feature-2col h2 {
+  font-size: var(--h2-size); font-weight: 700; color: var(--text-dark); line-height: 1.3;
+}
+.feature-2col p, .feature-2col li {
+  font-size: var(--body-size); color: var(--text-secondary); line-height: 1.6;
+}
+.feature-2col ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.feature-2col li::before { content: "→"; color: var(--accent-violet); font-weight: 700; margin-right: 0.5em; }
+.visual-placeholder {
+  width: 100%; aspect-ratio: 16/10;
+  background: linear-gradient(135deg, rgba(90,124,106,0.15) 0%, rgba(124,106,173,0.15) 100%);
+  border-radius: clamp(12px, 1.5vw, 20px);
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--h3-size); font-weight: 700; color: var(--accent-sage);
+}
+@media (max-width: 800px) {
+  .feature-2col .slide-content { flex-direction: column; }
+  .visual-placeholder { max-height: 30vh; }
+}
+
+/* Pricing Table Slide */
+.pricing .slide-content {
+  align-items: center; gap: var(--content-gap);
+}
+.pricing h2 {
+  font-size: var(--h2-size); font-weight: 700;
+  text-align: center; color: var(--text-dark);
+}
+.pricing-table {
+  width: 100%; max-width: min(95vw, 1000px);
+  background: var(--card-bg);
+  border-radius: clamp(12px, 1.5vw, 20px);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+  font-size: var(--small-size);
+}
+.pricing-table table {
+  width: 100%; border-collapse: collapse;
+}
+.pricing-table th, .pricing-table td {
+  padding: clamp(0.4rem, 1vw, 0.7rem) clamp(0.5rem, 1.2vw, 1rem);
+  text-align: center; border-bottom: 1px solid rgba(0,0,0,0.06);
+}
+.pricing-table th {
+  background: linear-gradient(135deg, rgba(90,124,106,0.1) 0%, rgba(124,106,173,0.1) 100%);
+  font-weight: 700; color: var(--text-dark);
+  font-size: clamp(0.7rem, 1.1vw, 0.9rem);
+}
+.pricing-table td:first-child {
+  text-align: left; font-weight: 600; color: var(--text-dark);
+}
+.pricing-table .section-row td {
+  background: rgba(90,124,106,0.06);
+  font-weight: 700; color: var(--accent-sage);
+  text-align: left;
+}
+.pricing-table .price { font-weight: 700; color: var(--accent-violet); }
+
+/* Closing Slide */
+.closing-slide {
+  justify-content: center; align-items: center; text-align: center;
+}
+.closing-slide h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 7vw, 5rem); font-weight: 600;
+  color: var(--text-dark);
+}
+.closing-slide p {
+  font-size: clamp(1rem, 2.5vw, 1.5rem);
+  color: var(--text-secondary); margin-top: var(--element-gap);
+}
+
+/* Source tag */
+.source-tag {
+  font-size: var(--small-size); color: var(--text-secondary);
+  opacity: 0.7; margin-top: auto; padding-top: var(--element-gap);
+}
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+<nav class="nav-dots" id="navDots"></nav>
+
+<div class="pills-bar">
+  <div class="pill"></div>
+  <div class="pill"></div>
+  <div class="pill"></div>
+  <div class="pill"></div>
+  <div class="pill"></div>
+</div>
+
+<!-- ==================== SLIDE 1: TITLE ==================== -->
+<section class="slide title-slide">
+  <div class="slide-content">
+    <div class="badge reveal">产品通案</div>
+    <h1 class="reveal">vaka 知识助手</h1>
+    <p class="tagline reveal">懂你业务的办公助手</p>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 2: SECTION TITLE ==================== -->
+<section class="slide section-title">
+  <div class="slide-content">
+    <div class="section-num reveal">01</div>
+    <h2 class="reveal">AI Agent 协作办公的<br>趋势洞察</h2>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 3: BUSINESS LEVER ==================== -->
+<section class="slide content-card">
+  <div class="slide-content">
+    <div class="card-container">
+      <h2 class="reveal">AI 协作是巨大的商业杠杆</h2>
+      <div class="reveal">
+        <p style="font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; color: var(--accent-violet); line-height: 1.1;">2.9<span style="font-size: 0.5em;"> 万亿美元</span></p>
+        <p style="font-size: var(--body-size); color: var(--text-secondary); margin-top: 0.3rem;">到 2030 年，基于人机协同重构工作流有望创造的经济价值</p>
+      </div>
+      <div class="highlight-box reveal">
+        <strong style="color: var(--text-dark);">核心洞察：</strong>AI协作不仅是技术升级，更是商业模式的根本性变革。人与智能体协同重构工作流将成为<strong style="color: var(--accent-violet);">未来十年最重要的经济增长引擎之一</strong>。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 4: SKILL EVOLUTION ==================== -->
+<section class="slide content-card">
+  <div class="slide-content">
+    <div class="card-container">
+      <h2 class="reveal">人类的技能不是消失，而是进化</h2>
+      <div class="reveal" style="display: flex; gap: var(--content-gap); flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 200px;">
+          <p style="font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; color: var(--accent-sage); line-height: 1.1;">7<span style="font-size: 0.5em;"> 倍</span></p>
+          <p style="font-size: var(--body-size); color: var(--text-secondary);">过去两年，企业对"AI 流畅度"需求激增</p>
+        </div>
+        <div style="flex: 1; min-width: 200px;">
+          <p style="font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; color: var(--accent-coral); line-height: 1.1;">70<span style="font-size: 0.5em;">% +</span></p>
+          <p style="font-size: var(--body-size); color: var(--text-secondary);">同时应用于可自动化与不可自动化的工作场景</p>
+        </div>
+      </div>
+      <div class="highlight-box reveal">
+        <strong style="color: var(--text-dark);">核心洞察：</strong>人工智能不会让大多数人类技能过时，但会改变技能的应用方式。未来的工作模式将是<strong style="color: var(--accent-sage);">人类创造力与AI效率的深度融合</strong>。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 5: BANDWIDTH ==================== -->
+<section class="slide content-card">
+  <div class="slide-content">
+    <div class="card-container">
+      <h2 class="reveal">释放带宽，保持聚焦</h2>
+      <div class="reveal" style="text-align: center; padding: clamp(1rem, 2vw, 2rem) 0;">
+        <p style="font-size: clamp(3rem, 8vw, 5rem); font-weight: 800; color: var(--accent-violet); line-height: 1;">57<span style="font-size: 0.4em; color: var(--text-secondary);">%</span></p>
+        <p style="font-size: var(--h3-size); color: var(--text-secondary); margin-top: 0.5rem;">当前技术理论上可自动化的美国工作时长占比</p>
+      </div>
+      <div class="highlight-box reveal">
+        <strong style="color: var(--text-dark);">核心洞察：</strong>工作形态将发生深刻变化，之前员工每天可能将超过一半的时间浪费在信息检索、数据整理和常规文档撰写上，AI协作能帮助他们<strong style="color: var(--accent-violet);">释放带宽，对高价值工作保持专注</strong>。
+      </div>
+      <p class="source-tag reveal">来源：麦肯锡报告《智能体、机器人与我们：AI 时代的技能协作》</p>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 6: PAIN POINTS ==================== -->
+<section class="slide comparison">
+  <div class="slide-content">
+    <h2 class="reveal">为什么现有的 AI 协作方式<br>都不够好？</h2>
+    <div class="compare-grid">
+      <div class="compare-item reveal">
+        <div class="xmark">✗</div>
+        <h3>通用聊天式 AI</h3>
+        <p>具备通用泛化能力，但缺乏企业私有知识，无法贴合真实场景，难以输出可靠的业务决策</p>
+      </div>
+      <div class="compare-item reveal">
+        <div class="xmark">✗</div>
+        <h3>企业知识问答</h3>
+        <p>沉淀海量企业知识，但缺乏任务执行能力，停留在文档解读，严重依赖业务二次加工</p>
+      </div>
+      <div class="compare-item reveal">
+        <div class="xmark">✗</div>
+        <h3>传统 Agent</h3>
+        <p>具备基础流程编排，但缺乏动态业务认知，流程依赖专业调试，难以应对复杂非标业务</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 7: VAKA VALUE PROP ==================== -->
+<section class="slide section-title">
+  <div class="slide-content">
+    <div class="section-num reveal">02</div>
+    <h2 class="reveal">vaka 加速个人/组织<br>进入 AI Agent 协作的更高阶段</h2>
+    <p class="reveal" style="font-size: var(--body-size); color: var(--text-secondary); margin-top: var(--element-gap);">多数团队卡在 Level 1：AI Agent 很强，但不理解业务<br>—— "每次都要从头解释业务，产出物还需要大量返工"</p>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 8: THREE LEVELS ==================== -->
+<section class="slide levels">
+  <div class="slide-content">
+    <h2 class="reveal">vaka 带你三级跃迁</h2>
+    <div class="levels-row">
+      <div class="level-card reveal">
+        <div class="lvl-num">L1</div>
+        <h3>工具层</h3>
+        <p>AI 帮人类做任务，人类来检查</p>
+        <div class="lvl-val">价值：效率提升</div>
+      </div>
+      <div class="level-card reveal">
+        <div class="lvl-num">L2</div>
+        <h3>协作层</h3>
+        <p>AI Agent 懂具体业务的基础上帮人类做任务，人类做决策</p>
+        <div class="lvl-val">价值：能力放大</div>
+      </div>
+      <div class="level-card reveal">
+        <div class="lvl-num">L3</div>
+        <h3>进化层</h3>
+        <p>AI Agent 和团队一起成长，知识持续复利</p>
+        <div class="lvl-val">价值：组织迭代</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 9: FOUR CORE FEATURES ==================== -->
+<section class="slide grid-cards">
+  <div class="slide-content">
+    <h2 class="reveal">vaka 四大核心功能</h2>
+    <div class="cards-grid">
+      <div class="mini-card reveal">
+        <div class="icon" style="background: var(--pill-sage);">K</div>
+        <h3>知识库</h3>
+        <p>沉淀业务知识，构建私有认知体系</p>
+      </div>
+      <div class="mini-card reveal">
+        <div class="icon" style="background: var(--pill-violet);">I</div>
+        <h3>意图理解</h3>
+        <p>深度理解业务场景与真实需求</p>
+      </div>
+      <div class="mini-card reveal">
+        <div class="icon" style="background: var(--pill-pink);">T</div>
+        <h3>任务编排</h3>
+        <p>灵活拆解并调度复杂工作流</p>
+      </div>
+      <div class="mini-card reveal">
+        <div class="icon" style="background: var(--pill-lavender);">S</div>
+        <h3>Skill 执行</h3>
+        <p>开箱即用的业务技能模板</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 10: ZERO BARRIER ==================== -->
+<section class="slide feature-2col">
+  <div class="slide-content">
+    <div class="text-col reveal">
+      <h2>开箱即用，零门槛上手</h2>
+      <p>无需复杂部署流程，无需考虑海量 tokens 消耗。vaka 内嵌 Doubao 最先进大模型：</p>
+      <ul>
+        <li>Seed 2.0</li>
+        <li>Embedding</li>
+        <li>Rerank</li>
+        <li>Seedream</li>
+      </ul>
+      <p style="font-weight: 700; color: var(--accent-sage);">提供开箱即用的 Agent 使用体验</p>
+    </div>
+    <div class="visual-col reveal">
+      <img src="vaka-assets/5.2.svg" alt="vaka 开箱即用" style="width:100%; max-height:min(50vh,400px); object-fit:contain; border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.1);" />
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 11: MULTIMODAL ==================== -->
+<section class="slide feature-2col">
+  <div class="slide-content">
+    <div class="text-col reveal">
+      <h2>理解多模态业务数据<br>丝滑融入工作流</h2>
+      <p>经由 <strong style="color: var(--accent-violet);">Viking 向量数据库、知识库、AI 搜索</strong> 领先业界的底层能力，vaka 能够：</p>
+      <ul>
+        <li>更快更轻松地解析检索海量多模态数据源</li>
+        <li>打破格式壁垒</li>
+        <li>让知识在对话窗口真正流动</li>
+      </ul>
+    </div>
+    <div class="visual-col reveal">
+      <img src="vaka-assets/6.2.svg" alt="多模态数据解析" style="width:100%; max-height:min(50vh,400px); object-fit:contain; border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.1);" />
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 12: END TO END ==================== -->
+<section class="slide feature-2col">
+  <div class="slide-content">
+    <div class="text-col reveal">
+      <h2>基于深度业务理解<br>端到端执行任务</h2>
+      <p>在个人/团队业务知识和长期记忆基础上，产出符合实际业务场景的生成物：</p>
+      <ul>
+        <li>PPT / Excel / PDF / Word</li>
+        <li>HTML 分析报告</li>
+        <li>商务 PPT 和逐字稿</li>
+        <li>常态交付沉淀为 Skill</li>
+        <li>终端 IM 集成</li>
+      </ul>
+      <p style="font-weight: 700; color: var(--accent-sage);">给每个人配备了一个懂业务的办公助手</p>
+    </div>
+    <div class="visual-col reveal">
+      <img src="vaka-assets/7.2.svg" alt="端到端任务执行" style="width:100%; max-height:min(50vh,400px); object-fit:contain; border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.1);" />
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 13: KNOWLEDGE EVOLUTION ==================== -->
+<section class="slide feature-2col">
+  <div class="slide-content">
+    <div class="text-col reveal">
+      <h2>为组织知识进化而生<br>持续复利</h2>
+      <p>基于 Viking 记忆库能力，vaka 可以：</p>
+      <ul>
+        <li>沉淀科室历史记忆进行自迭代</li>
+        <li>实现组织知识的不断进化</li>
+        <li>提供专属探索指南、知识卡片</li>
+        <li>深度研究、发现数据等特色功能</li>
+      </ul>
+      <p style="font-weight: 700; color: var(--accent-sage);">牵引团队扩大知识边界</p>
+    </div>
+    <div class="visual-col reveal">
+      <img src="vaka-assets/8.2.svg" alt="知识进化与记忆" style="width:100%; max-height:min(50vh,400px); object-fit:contain; border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.1);" />
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 14: TRENDS ==================== -->
+<section class="slide content-card">
+  <div class="slide-content">
+    <div class="card-container">
+      <h2 class="reveal">更快定位知识前沿趋势</h2>
+      <p class="reveal" style="font-size: var(--body-size); color: var(--text-secondary);">vaka 内置权威数据源，帮助团队更敏捷地定位和积累精选行业数据：</p>
+      <div class="reveal" style="display: flex; gap: var(--element-gap); flex-wrap: wrap; margin-top: var(--element-gap);">
+        <span style="background: var(--pill-mint); padding: 6px 16px; border-radius: 100px; font-size: var(--body-size); font-weight: 700; color: var(--text-dark);">arXiv</span>
+        <span style="background: var(--pill-lavender); padding: 6px 16px; border-radius: 100px; font-size: var(--body-size); font-weight: 700; color: var(--text-dark);">PubMed</span>
+        <span style="background: var(--pill-pink); padding: 6px 16px; border-radius: 100px; font-size: var(--body-size); font-weight: 700; color: var(--text-dark);">权威行业数据</span>
+      </div>
+      <div class="reveal" style="margin-top: var(--content-gap);">
+        <img src="vaka-assets/9.2.svg" alt="发现数据" style="width:100%; max-height:min(45vh,380px); object-fit:contain; border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.1);" />
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 15: SECURITY ==================== -->
+<section class="slide content-card">
+  <div class="slide-content">
+    <div class="card-container">
+      <h2 class="reveal">高度安全，共享协作</h2>
+      <p class="reveal" style="font-size: var(--body-size); color: var(--text-secondary);">支持内部公共知识库上传至 vaka，实现知识与任务在跨部门间的无缝协同。</p>
+      <div class="reveal" style="margin-top: var(--content-gap);">
+        <img src="vaka-assets/10.2.svg" alt="企业 SSO 配置" style="width:100%; max-height:min(40vh,340px); object-fit:contain; border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.1);" />
+      </div>
+      <div class="cards-grid reveal" style="margin-top: var(--content-gap);">
+        <div class="mini-card" style="text-align: center;">
+          <div class="icon" style="background: var(--accent-violet); margin: 0 auto;">SSO</div>
+          <h3>企业 SSO 对接</h3>
+          <p>统一身份认证，安全便捷</p>
+        </div>
+        <div class="mini-card" style="text-align: center;">
+          <div class="icon" style="background: var(--accent-sage); margin: 0 auto;">👥</div>
+          <h3>人员管理</h3>
+          <p>精细化成员权限分配</p>
+        </div>
+        <div class="mini-card" style="text-align: center;">
+          <div class="icon" style="background: var(--accent-coral); margin: 0 auto;">🔒</div>
+          <h3>数据隔离</h3>
+          <p>文件夹级权限，确保机密数据相互隔离</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 16: VIKING BUNDLE ==================== -->
+<section class="slide content-card">
+  <div class="slide-content">
+    <div class="card-container">
+      <h2 class="reveal">vaka × Viking AI 搜索 联合方案</h2>
+      <div class="reveal" style="background: linear-gradient(135deg, rgba(124,106,173,0.1) 0%, rgba(90,124,106,0.1) 100%); border-radius: 12px; padding: clamp(1rem, 2vw, 1.5rem); text-align: center;">
+        <p style="font-size: var(--h3-size); font-weight: 700; color: var(--accent-violet);">核心优惠</p>
+        <p style="font-size: clamp(1.2rem, 3vw, 1.8rem); font-weight: 800; color: var(--text-dark); margin-top: 0.3rem;">购买 Viking AI 搜索 8099 元/月版本</p>
+        <p style="font-size: var(--h3-size); font-weight: 700; color: var(--accent-sage); margin-top: 0.3rem;">赠送 vaka 席位 10 个/月</p>
+      </div>
+      <div class="reveal" style="display: flex; gap: var(--content-gap); flex-wrap: wrap; margin-top: var(--content-gap);">
+        <div style="flex: 1; min-width: 200px; text-align: center;">
+          <div style="font-size: var(--h3-size); font-weight: 700; color: var(--text-dark);">数据来源层</div>
+          <p style="font-size: var(--small-size); color: var(--text-secondary);">企业经营数据 + 员工办公数据</p>
+        </div>
+        <div style="flex: 1; min-width: 200px; text-align: center;">
+          <div style="font-size: var(--h3-size); font-weight: 700; color: var(--text-dark);">双引擎处理层</div>
+          <p style="font-size: var(--small-size); color: var(--text-secondary);">Viking AI 搜索 + vaka 知识助手</p>
+        </div>
+        <div style="flex: 1; min-width: 200px; text-align: center;">
+          <div style="font-size: var(--h3-size); font-weight: 700; color: var(--text-dark);">价值输出层</div>
+          <p style="font-size: var(--small-size); color: var(--text-secondary);">对外精准运营 · 对内高效触达</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SLIDE 17: CLOSING ==================== -->
+<section class="slide closing-slide">
+  <div class="slide-content">
+    <h2 class="reveal">Thanks</h2>
+    <p class="reveal">vaka 知识助手 — 懂你业务的办公助手</p>
+    <div class="reveal" style="margin-top: var(--content-gap); display: flex; gap: var(--content-gap); flex-wrap: wrap; justify-content: center; align-items: flex-start;">
+      <div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--element-gap);">
+        <img src="vaka-assets/扫码直接使用.svg" alt="扫码直接使用" style="width: clamp(100px, 15vw, 160px); height: clamp(100px, 15vw, 160px); object-fit: contain; border-radius: 12px; box-shadow: 0 4px 20px rgba(212,165,116,0.25);" />
+        <span style="font-size: var(--small-size); color: var(--text-secondary);">扫码直接使用</span>
+      </div>
+      <div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--element-gap);">
+        <img src="vaka-assets/飞书交流群.svg" alt="飞书交流群" style="width: clamp(100px, 15vw, 160px); height: clamp(100px, 15vw, 160px); object-fit: contain; border-radius: 12px; box-shadow: 0 4px 20px rgba(232,180,184,0.25);" />
+        <span style="font-size: var(--small-size); color: var(--text-secondary);">飞书交流群</span>
+      </div>
+      <div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--element-gap);">
+        <img src="vaka-assets/微信交流群.svg" alt="微信交流群" style="width: clamp(100px, 15vw, 160px); height: clamp(100px, 15vw, 160px); object-fit: contain; border-radius: 12px; box-shadow: 0 4px 20px rgba(201,184,150,0.25);" />
+        <span style="font-size: var(--small-size); color: var(--text-secondary);">微信交流群</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   =========================================== */
+class SlidePresentation {
+  constructor() {
+    this.slides = document.querySelectorAll(".slide");
+    this.currentSlide = 0;
+    this.navDotsContainer = document.getElementById("navDots");
+    this.progressBar = document.getElementById("progressBar");
+    this.setupIntersectionObserver();
+    this.setupKeyboardNav();
+    this.setupTouchNav();
+    this.setupProgressBar();
+    this.setupNavDots();
+    this.setupWheelNav();
+  }
+
+  setupIntersectionObserver() {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+        }
+      });
+    }, { threshold: 0.3 });
+    this.slides.forEach(slide => observer.observe(slide));
+  }
+
+  setupKeyboardNav() {
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
+        e.preventDefault();
+        this.nextSlide();
+      } else if (e.key === "ArrowUp" || e.key === "ArrowLeft" || e.key === "PageUp") {
+        e.preventDefault();
+        this.prevSlide();
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        this.goToSlide(0);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        this.goToSlide(this.slides.length - 1);
+      }
+    });
+  }
+
+  setupTouchNav() {
+    let startY = 0;
+    let startTime = 0;
+    document.addEventListener("touchstart", (e) => {
+      startY = e.touches[0].clientY;
+      startTime = Date.now();
+    }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      const endY = e.changedTouches[0].clientY;
+      const diff = startY - endY;
+      const duration = Date.now() - startTime;
+      if (duration < 500 && Math.abs(diff) > 50) {
+        if (diff > 0) this.nextSlide();
+        else this.prevSlide();
+      }
+    }, { passive: true });
+  }
+
+  setupWheelNav() {
+    let wheelAccum = 0;
+    let wheelTimeout = null;
+    document.addEventListener("wheel", (e) => {
+      wheelAccum += e.deltaY;
+      clearTimeout(wheelTimeout);
+      wheelTimeout = setTimeout(() => {
+        if (Math.abs(wheelAccum) > 80) {
+          if (wheelAccum > 0) this.nextSlide();
+          else this.prevSlide();
+        }
+        wheelAccum = 0;
+      }, 80);
+    }, { passive: true });
+  }
+
+  setupProgressBar() {
+    const updateProgress = () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+      this.progressBar.style.width = pct + "%";
+    };
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    updateProgress();
+  }
+
+  setupNavDots() {
+    this.navDotsContainer.innerHTML = "";
+    this.slides.forEach((_, i) => {
+      const dot = document.createElement("div");
+      dot.className = "nav-dot";
+      dot.addEventListener("click", () => this.goToSlide(i));
+      this.navDotsContainer.appendChild(dot);
+    });
+    this.updateNavDots();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const idx = Array.from(this.slides).indexOf(entry.target);
+          if (idx !== -1) {
+            this.currentSlide = idx;
+            this.updateNavDots();
+          }
+        }
+      });
+    }, { threshold: 0.5 });
+    this.slides.forEach(slide => observer.observe(slide));
+  }
+
+  updateNavDots() {
+    const dots = this.navDotsContainer.querySelectorAll(".nav-dot");
+    dots.forEach((dot, i) => {
+      dot.classList.toggle("active", i === this.currentSlide);
+    });
+  }
+
+  nextSlide() {
+    if (this.currentSlide < this.slides.length - 1) {
+      this.goToSlide(this.currentSlide + 1);
+    }
+  }
+
+  prevSlide() {
+    if (this.currentSlide > 0) {
+      this.goToSlide(this.currentSlide - 1);
+    }
+  }
+
+  goToSlide(index) {
+    if (index >= 0 && index < this.slides.length) {
+      this.slides[index].scrollIntoView({ behavior: "smooth" });
+    }
+  }
+}
+
+new SlidePresentation();
+</script>
+
+</body>
+</html>
